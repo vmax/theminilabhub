@@ -15,6 +15,7 @@ in the browser. Unofficial; not affiliated with Arturia.
 | `emu/crates/cli` | `ml3` headless runner (`--demo`, `--bench`, `--gaps`, `--trace`). |
 | `emu/crates/web` | `src/lib.rs`: C-style wasm exports (no wasm-bindgen). `www/`: the emulator page (`index.html`, `app.js`, `synth.js`, `style.css`). |
 | `site/build.mjs` | Dependency-free Node script that writes the whole site to `dist/` (git-ignored). All page HTML lives in this file. |
+| `site/flash/` | Web flasher (`/flash/`): `dfu.js` (package reader, revision check, DFU download; no DOM, tested by `dfu.test.mjs` against a simulated updater) and `flash.js` (WebUSB + page). Untested on hardware until someone reports it. Never weaken the revision checks: only USB 1C75:020B, image header must match. |
 | `site/static/` | `site.css`, `site.js` (starts embedded emulators on click), favicon. |
 | `site/catalog/<id>/` | One firmware: `firmware.json` and `<version>/` with the raw `.bin` and the `.mnl3` package. |
 | `.github/workflows/deploy.yml` | Runs the emulator tests, builds wasm + site, deploys `dist/` to Cloudflare when the `CLOUDFLARE_API_TOKEN` secret is set. |

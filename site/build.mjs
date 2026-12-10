@@ -120,6 +120,7 @@ function page({ rel, title, description, body, here: current, head = '' }) {
       ${link('#firmware', 'Firmware', 'firmware')}
       ${link('emu/', 'Emulator', 'emu')}
       ${link('install/', 'Install &amp; revert', 'install')}
+      ${link('flash/', 'Web flasher', 'flash')}
       ${link('submit/', 'Add yours', 'submit')}
       <a href="${REPO}">GitHub</a>
     </div>
@@ -324,6 +325,8 @@ python tools/usb_reset.py                             # start the new firmware (
   <p class="dim">On Windows the MIDI ports may not come back until the MIDI service restarts: in an administrator PowerShell run
   <code>taskkill /F /FI "SERVICES eq midisrv"</code> then <code>Start-Service midisrv</code>, or reboot.</p>
 
+  <p class="note"><b>No Windows?</b> The <a href="${r}flash/">web flasher</a> does the same from Chrome on macOS, Linux, ChromeOS or Android. It is experimental and checks the hardware revision before writing.</p>
+
   <h2 id="revert">4. Go back to stock</h2>
   <p>Flash the stock package the same way:</p>
 <pre><code>python tools/flash_mnl3.py flash &lt;stock package&gt;.mnl3</code></pre>
@@ -339,6 +342,47 @@ python tools/usb_reset.py                             # start the new firmware (
   </ul>
   <p class="dim">You can watch the button rescue work without risking anything: in the <a href="${r}emu/">emulator</a>, latch Oct&minus; and Oct+ (right-click) and press <i>Power cycle</i>.</p>
   <p>If an install went wrong and none of this helps, write to <a href="mailto:${CONTACT}">${CONTACT}</a> and say what the unit does when you plug it in.</p>
+`,
+  });
+}
+
+function flashPage() {
+  page({
+    rel: 'flash/index.html',
+    title: `Web flasher – ${SITE}`,
+    description: 'Install firmware on a MiniLab 3 (hardware revision A) from the browser over WebUSB, with the hardware revision checked before anything is written.',
+    here: 'flash',
+    body: (r) => `
+  <header class="head">
+    <h1>Web flasher <span class="tag warn">experimental</span></h1>
+    <p class="lead">Installs a firmware package from this page over USB, without the Python tools. Chrome or Edge on macOS, Linux, ChromeOS or Android.</p>
+  </header>
+  <p class="note"><b>Not yet confirmed on a real unit.</b> The update sequence follows the documented protocol and passes its tests against a simulated updater, but nobody has reported a successful install with this page yet. The updater inside the unit is never written, so a failed install is recoverable; still, this is at your own risk.</p>
+  <p class="note"><b>Windows:</b> the manufacturer's USB driver keeps the unit to itself, so the browser cannot open it. Use the <a href="${r}install/">Python tools</a> there.</p>
+
+  <h2>1. Firmware</h2>
+  <div class="row">
+    <label>From the hub <select id="fwSelect"><option value="">choose…</option></select></label>
+    <label class="btn">or a .mnl3 file from disk<input id="fwFile" type="file" accept=".mnl3,.bin" hidden></label>
+  </div>
+  <p class="dim">To go back to stock, pick the manufacturer's own .mnl3 package from your disk. Only the image for hardware revision A is ever taken from a package.</p>
+  <p id="fwVerdict" class="verdict">No firmware chosen.</p>
+
+  <h2>2. Unit</h2>
+  <div class="row"><button id="connect" class="btn primary" type="button">Connect unit</button></div>
+  <p id="unitVerdict" class="verdict">Not connected.</p>
+  <p class="dim">The browser only offers units that report USB <code>0x1C75:0x020B</code> (hardware revision A). The ids are checked again after you pick one, and once more right before writing. A revision B unit (<code>0x220B</code>) is refused.</p>
+
+  <h2>3. Install</h2>
+  <label class="check"><input type="checkbox" id="agree"> I understand this is unofficial firmware, installed at my own risk, and I have the stock package to go back.</label>
+  <div class="row"><button id="install" class="btn primary" type="button" disabled>Install</button>
+    <progress id="progress" value="0" max="1"></progress> <span id="progressText" class="dim"></span></div>
+  <p id="result" class="verdict"></p>
+  <p class="dim">What happens: the running firmware is asked to restart into the unit's own update mode (the browser may ask you to pick the unit once more), the package is sent in 64-byte blocks, and the unit verifies it. Do not unplug until it says done. Then replug the cable to start the new firmware.</p>
+
+  <h3>Log</h3>
+  <div id="log" class="log"></div>
+  <script type="module" src="flash.js"></script>
 `,
   });
 }
@@ -418,7 +462,9 @@ fs.copyFileSync(wasm, path.join(dist, 'emu/pkg/ml3_web.wasm'));
 home(firmwares);
 firmwares.forEach(firmwarePage);
 installPage(firmwares);
+flashPage();
 submitPage();
+for (const f of ['dfu.js', 'flash.js']) fs.copyFileSync(path.join(here, 'flash', f), path.join(dist, 'flash', f));
 page({
   rel: '404.html', title: `Not found – ${SITE}`, description: 'Page not found.',
   body: () => `<header class="head"><h1>Nothing here</h1><p class="lead">That page does not exist. <a href="/">Back to the hub</a>.</p></header>`,

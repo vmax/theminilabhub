@@ -28,6 +28,8 @@ jobs:
           OPENLAB_FIRMWARE: ${{ github.workspace }}/site/catalog/openlab/0.3.0/openlab.bin
           OPENLAB_REQUIRE_FIRMWARE: 1
         run: cargo test
+      - name: Web flasher tests (package reader and DFU against a simulated updater)
+        run: node --test site/flash/dfu.test.mjs
       - run: node site/build.mjs --wasm
       - name: Deploy to Cloudflare
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && env.CLOUDFLARE_API_TOKEN != ''
