@@ -8,7 +8,8 @@
 </head>
 <body>
 <header class="top">
-  <h1>OpenLab <span>emulator</span></h1>
+  <a class="hublink" id="hubLink" href="../" hidden>&larr; The MiniLab Hub</a>
+  <h1><span id="fwTitle">OpenLab</span> <span>emulator</span></h1>
   <p class="disclaimer">Runs the unmodified OpenLab firmware image for the MiniLab 3 (hardware revision A) on an emulated STM32G0B1.
     Unofficial project, not affiliated with Arturia.</p>
 </header>
@@ -40,6 +41,10 @@
         <div class="keys" id="keys"></div>
       </div>
     </div>
+    <div class="embed-bar" id="embedBar" hidden>
+      <span id="embedMidi" class="embed-midi">Play a key, hit a pad, turn a knob.</span>
+      <a id="embedOpen" href="./" target="_blank" rel="noopener">Full emulator with MIDI monitor &nearr;</a>
+    </div>
     <div class="aside-row">
       <div class="pedal" id="pedal" title="Sustain pedal (jack on the back). Space bar, or right-click to latch."><span></span>Sustain pedal</div>
       <label class="chip"><input type="checkbox" id="latchShift"> Latch Shift</label>
@@ -69,6 +74,9 @@
             <option value="1" selected>1&times;</option>
             <option value="2">2&times;</option>
           </select>
+        </label>
+        <label id="fwPick" hidden>Firmware
+          <select id="fwSelect"></select>
         </label>
         <label class="file">Load image&hellip;<input id="file" type="file" accept=".bin"></label>
       </div>

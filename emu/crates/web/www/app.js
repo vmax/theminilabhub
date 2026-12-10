@@ -473,6 +473,7 @@ function drawMidi() {
     row.children[1].textContent = raw;
     row.children[2].textContent = msg;
     midiEl.appendChild(row);
+    $('#embedMidi').textContent = msg;
   }
   while (midiEl.childElementCount > 400) midiEl.firstChild.remove();
   if (stick) midiEl.scrollTop = midiEl.scrollHeight;
@@ -587,7 +588,97 @@ window.addEventListener('drop', async (e) => {
   if (f) boot(new Uint8Array(await f.arrayBuffer()), f.name);
 });
 
+// ------------------------------------------------------------------ which firmware
+//
+//   ?fw=<id>[&v=<version>]   an entry of the hub's catalog (../catalog.json)
+//   ?image=<url>             any raw image (the server must allow cross-origin reads)
+//   &embed=1                 only the instrument, for an iframe on another page
+//
+// Without the hub around it (local development) the page looks for firmware/openlab.bin.
+
+const params = new URLSearchParams(location.search);
+let catalog = null;
+
+async function fetchBytes(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+  return new Uint8Array(await res.arrayBuffer());
+}
+
+function catalogEntries() {
+  const out = [];
+  for (const fw of catalog?.firmwares ?? []) {
+    for (const v of fw.versions) if (v.image) out.push({ fw, v, key: `${fw.id}@${v.version}` });
+  }
+  return out;
+}
+
+async function loadFromCatalog(key) {
+  const e = catalogEntries().find((c) => c.key === key);
+  if (!e) return false;
+  $('#fwTitle').textContent = e.fw.name;
+  document.title = `${e.fw.name} ${e.v.version} \u2013 MiniLab 3 emulator`;
+  try {
+    boot(await fetchBytes(new URL(e.v.image, new URL('../catalog.json', location.href))), `${e.fw.name} ${e.v.version}`);
+  } catch (err) {
+    showBanner(`Could not download ${e.fw.name} ${e.v.version} (${err.message}).`);
+  }
+  $('#fwSelect').value = key;
+  return true;
+}
+
+async function chooseFirmware() {
+  try {
+    const res = await fetch('../catalog.json');
+    if (res.ok && (res.headers.get('content-type') || '').includes('json')) catalog = await res.json();
+  } catch { /* no hub around this page */ }
+
+  const entries = catalogEntries();
+  if (entries.length) {
+    $('#hubLink').hidden = false;
+    $('#fwPick').hidden = false;
+    const sel = $('#fwSelect');
+    for (const e of entries) sel.add(new Option(`${e.fw.name} ${e.v.version}`, e.key));
+    sel.addEventListener('change', () => {
+      const [id, v] = sel.value.split('@');
+      const p = new URLSearchParams(location.search);
+      p.set('fw', id); p.set('v', v); p.delete('image');
+      history.replaceState(null, '', '?' + p);
+      loadFromCatalog(sel.value);
+    });
+  }
+
+  if (params.get('image')) {
+    try {
+      const url = params.get('image');
+      boot(await fetchBytes(url), url.split('/').pop());
+    } catch (err) {
+      showBanner(`Could not download the image (${err.message}).`);
+    }
+    return;
+  }
+  if (entries.length) {
+    const id = params.get('fw');
+    const wanted = entries.find((e) => e.fw.id === id && (!params.get('v') || e.v.version === params.get('v')));
+    if (id && !wanted) showBanner(`The hub has no firmware "${id}"${params.get('v') ? ' ' + params.get('v') : ''} for the emulator.`, true);
+    await loadFromCatalog((wanted ?? entries[0]).key);
+    return;
+  }
+  try {
+    boot(await fetchBytes('firmware/openlab.bin'), 'openlab.bin');
+  } catch {
+    showBanner('No firmware image next to the page. Use "Load image\u2026" (or drop a file here) to pick firmware/build/openlab.bin.', true);
+  }
+}
+
 async function main() {
+  if (params.get('embed')) {
+    document.body.classList.add('embed');
+    $('#embedBar').hidden = false;
+    const p = new URLSearchParams(location.search);
+    p.delete('embed');
+    $('#embedOpen').href = './?' + p;
+  }
   try {
     const res = await fetch('pkg/ml3_web.wasm');
     if (!res.ok) throw new Error(`pkg/ml3_web.wasm: HTTP ${res.status}`);
@@ -598,13 +689,7 @@ async function main() {
     return;
   }
   requestAnimationFrame((ts) => { lastTs = ts; requestAnimationFrame(tick); });
-  try {
-    const res = await fetch('firmware/openlab.bin');
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    boot(new Uint8Array(await res.arrayBuffer()), 'openlab.bin');
-  } catch {
-    showBanner('No firmware image next to the page. Use "Load image…" (or drop a file here) to pick firmware/build/openlab.bin.', true);
-  }
+  await chooseFirmware();
 }
 main();
 

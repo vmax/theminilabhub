@@ -1,0 +1,47 @@
+{
+  "id": "openlab",
+  "name": "OpenLab",
+  "tagline": "A beginner-friendly instrument on top of a plain MIDI controller: scale lock, one-finger chords, arpeggiator.",
+  "author": "Thomas Foskolos",
+  "authorUrl": "https://github.com/akumanara",
+  "source": "https://github.com/akumanara/openlab-minilab3",
+  "license": "GPL-3.0-or-later",
+  "licenseUrl": "https://github.com/akumanara/openlab-minilab3/blob/main/LICENSE",
+  "hardware": ["rev-a"],
+  "summary": [
+    "OpenLab is a community firmware written from scratch for hardware revision A. It replaces only the application; the resident bootloader stays, so the stock firmware can be put back at any time.",
+    "It turns the keyboard into a small self-contained instrument: keys can be locked to a scale, play whole chords from one finger or feed an arpeggiator, and the screen names the note or chord you are holding."
+  ],
+  "controls": [
+    ["Keys", "Notes with velocity from contact timing, three key-feel curves. Optional scale lock (8 scales, any key), one-finger chords (triad, 7th, power, sus4) and arpeggiator."],
+    ["Pads 1–8", "Notes 36–43 on channel 10 with velocity and polyphonic aftertouch. Each pad has its own colour and flashes on a hit."],
+    ["Knobs 1–8", "CC 74, 71, 76, 77, 93, 18, 19, 16."],
+    ["Faders 1–4", "CC 82, 83, 85, 17."],
+    ["Left strip", "Pitch bend, springs back to centre."],
+    ["Right strip", "Mod wheel (CC 1), holds its value."],
+    ["Hold", "Sustain (CC 64), or latch while the arpeggiator runs. The pedal input also sends CC 64."],
+    ["Oct− / Oct+", "±3 octaves. With Shift: transpose by semitones."],
+    ["Main encoder", "Turn: value of the current page. Push: next page. Shift + turn: the page's second value."]
+  ],
+  "shortcuts": [
+    ["Shift + pad 1", "Arpeggiator on/off"],
+    ["Shift + pad 2", "Scale lock on/off"],
+    ["Shift + pad 3", "All notes off"],
+    ["Shift + pad 4–7", "Loop / stop / play / record (Mackie Control + MMC over USB)"],
+    ["Shift + pad 8", "Tap tempo"],
+    ["Shift + Hold", "One-finger chords on/off"]
+  ],
+  "pages": ["Play", "Scale lock", "One-finger chords", "Arpeggiator", "Tempo", "Key feel", "LED brightness", "Analog diagnostics", "Panel diagnostics"],
+  "versions": [
+    {
+      "version": "0.3.0",
+      "date": "2026-11-12",
+      "commit": "e9aea8528f048a4f97b561b5117b2fea9f836ea2",
+      "image": "openlab.bin",
+      "package": "OpenLab_0.3.0.mnl3",
+      "toolchain": "arm-none-eabi-gcc 14.2.Rel1",
+      "emulator": "Boots to the Play page. Every control is covered by a test. USB is not emulated; MIDI is observed on the DIN output.",
+      "notes": "Scale lock, one-finger chords, arpeggiator with tap tempo, pad aftertouch, settings kept in flash."
+    }
+  ]
+}

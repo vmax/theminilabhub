@@ -324,3 +324,18 @@ kbd { font: 11.5px ui-monospace, Menlo, monospace; background: #2a2e36; border: 
   .unit { width: 165%; margin: 0; }
   .aside-row { position: sticky; left: 0; }
 }
+
+/* ------------------------------------------------------------------ hub integration */
+.hublink { display: inline-block; margin-bottom: 6px; color: var(--dim); text-decoration: none; font-size: 13px; }
+.hublink:hover { color: var(--text); }
+.embed-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; margin: 10px 4px 0; font-size: 13px; color: var(--dim); }
+.embed-bar a { color: var(--accent); text-decoration: none; }
+.embed-midi { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); }
+
+/* ?embed=1: only the instrument, for an iframe on another page */
+body.embed { background: transparent; }
+body.embed header.top, body.embed footer, body.embed .below, body.embed .aside-row .hint { display: none; }
+body.embed main { padding: 6px; max-width: none; }
+body.embed .stage { margin-top: 0; }
+body.embed .unit { width: 100%; filter: none; }
+body.embed .aside-row { margin-top: 8px; }
