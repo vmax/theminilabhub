@@ -19,6 +19,8 @@ const root = path.resolve(here, '..');
 const dist = path.join(root, 'dist');
 const REPO = 'https://github.com/vmax/theminilabhub';
 const SITE = 'The MiniLab Hub';
+const SITE_URL = (process.env.SITE_URL || 'https://theminilabhub.com').replace(/\/$/, '');
+const pages = [];      // every page written, for sitemap.xml and llms.txt
 const CONTACT = 'hello@theminilabhub.com';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -89,8 +91,10 @@ function catalogJson(firmwares) {
 
 // ------------------------------------------------------------------ page shell
 
-function page({ rel, title, description, body, here: current }) {
+function page({ rel, title, description, body, here: current, head = '' }) {
   const depth = rel.split('/').length - 1;
+  const url = `${SITE_URL}/${rel.replace(/index\.html$/, '')}`;
+  if (rel !== '404.html') pages.push({ url, title, description });
   const r = depth ? '../'.repeat(depth) : './';
   const link = (href, label, key) => `<a href="${r}${href}"${current === key ? ' class="here"' : ''}>${label}</a>`;
   write(rel, `<!doctype html>
@@ -100,8 +104,13 @@ function page({ rel, title, description, body, here: current }) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
+<link rel="canonical" href="${url}">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:url" content="${url}">
+<meta property="og:type" content="website">
 <link rel="icon" href="${r}favicon.svg">
-<link rel="stylesheet" href="${r}site.css">
+<link rel="stylesheet" href="${r}site.css">${head}
 </head>
 <body>
 <div class="wrap">
@@ -146,10 +155,27 @@ const hw = (h) => ({ 'rev-a': 'Rev A', 'rev-b': 'Rev B' })[h] ?? h;
 function home(firmwares) {
   const first = firmwares[0];
   const latest = first.versions[0];
+  const faq = [
+    ['Is there open-source firmware for the MiniLab 3?',
+      `Yes. ${first.name} ${latest.version} by ${first.author} is a ${first.license} firmware written from scratch for hardware revision A (USB product ID 0x020B, STM32G0B1). Its source is at ${first.source}.`],
+    ['Can I try MiniLab 3 firmware without flashing my unit?',
+      `Yes. The emulator on this site runs the unmodified ${first.name} ${latest.version} image on an emulated STM32G0B1 in the browser, with all 25 keys, 8 pads, 8 knobs, 4 faders, both touch strips, the buttons, the 128x32 screen and the 12 LEDs working. Nothing is installed.`],
+    ['How do I install custom firmware on a MiniLab 3?',
+      'Over USB, through the unit\'s own update mode, the same one the manufacturer\'s updater uses. You need the firmware\'s .mnl3 package and the installer scripts from the firmware\'s repository. The steps are on the Install & revert page. Today they are written for Windows.'],
+    ['Can I go back to the stock firmware?',
+      'Yes. The firmware listed here replaces only the application area (from address 0x08008800). The resident bootloader is never written, so the stock firmware package can be installed again the same way. If the unit does not respond, hold any two of Shift, Hold, Oct- and Oct+ while plugging in USB to enter update mode.'],
+    ['Does this work on every MiniLab 3?',
+      'No. There are two hardware revisions that look the same. Firmware here is for revision A (USB product ID 0x020B). Revision B (0x220B) uses a different microcontroller that has not been identified, and nothing here runs on it.'],
+    ['Is this an official Arturia site?',
+      'No. It is an unofficial community project, not affiliated with or endorsed by Arturia, and it hosts no Arturia firmware, code or artwork.'],
+  ];
+  const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage',
+    mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) };
   page({
     rel: 'index.html',
     title: `${SITE} – open firmware for the MiniLab 3`,
     description: 'Community firmwares for the MiniLab 3 controller: try them in a browser emulator, install them, and go back to stock whenever you like.',
+    head: `\n<script type="application/ld+json">${JSON.stringify(faqLd).replace(/</g, '\\u003c')}</script>`,
     body: (r) => `
   <section class="hero">
     <h1>Other firmwares for your <em>MiniLab&nbsp;3</em>.</h1>
@@ -199,6 +225,9 @@ function home(firmwares) {
   <p>There are two hardware revisions that look the same from outside. Firmware here is for <b>revision A</b> (USB product ID <code>0x020B</code>, STM32G0B1).
   Revision B (<code>0x220B</code>) uses a different, not yet identified microcontroller and is not supported by anything listed here.
   <a href="${r}install/#revision">How to check</a>.</p>
+
+  <h2 id="faq">Questions</h2>
+  ${faq.map(([q, a]) => `<h3>${esc(q)}</h3>\n  <p>${esc(a)}</p>`).join('\n  ')}
 `,
   });
 }
@@ -395,6 +424,34 @@ page({
   body: () => `<header class="head"><h1>Nothing here</h1><p class="lead">That page does not exist. <a href="/">Back to the hub</a>.</p></header>`,
 });
 write('.nojekyll', '');
+
+// for search engines and for language models that read the web
+write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${[...pages.map((p) => p.url), `${SITE_URL}/emu/`].map((u) => `  <url><loc>${esc(u)}</loc></url>`).join('\n')}
+</urlset>
+`);
+write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`);
+write('llms.txt', `# ${SITE}
+
+> Community firmwares for the MiniLab 3 MIDI controller (hardware revision A, USB product ID 0x020B, STM32G0B1): try one in a browser emulator, install it over USB, and go back to the stock firmware at any time. Unofficial; not affiliated with Arturia.
+
+Key facts:
+- The emulator runs unmodified firmware images on an emulated STM32G0B1 in the browser (Rust compiled to WebAssembly). Every panel control works; USB is not emulated, MIDI is observed on the DIN output.
+- Firmware listed here replaces only the application area (from 0x08008800). The resident bootloader is never written, so the stock firmware can be reinstalled.
+- Hardware revision B (USB product ID 0x220B) is not supported.
+
+## Firmware
+${firmwares.map((fw) => `- [${fw.name} ${fw.versions[0].version}](${SITE_URL}/firmware/${fw.id}/): ${fw.tagline} By ${fw.author}, ${fw.license}, source ${fw.source}`).join('\n')}
+
+## Pages
+${pages.map((p) => `- [${p.title}](${p.url}): ${p.description}`).join('\n')}
+- [Emulator](${SITE_URL}/emu/): the full emulator page with MIDI monitor; ?fw=<id>&v=<version> picks a firmware, ?image=<url> loads any raw image, &embed=1 shows only the instrument
+
+## Data
+- [catalog.json](${SITE_URL}/catalog.json): firmwares, versions, files and SHA-256 checksums
+- [Source](${REPO}): site and emulator, GPL-3.0-or-later
+`);
 
 const count = fs.readdirSync(dist, { recursive: true }).filter((f) => fs.statSync(path.join(dist, f)).isFile()).length;
 console.log(`dist/: ${count} files, ${firmwares.length} firmware(s): ${firmwares.map((f) => `${f.name} ${f.versions.map((v) => v.version).join(', ')}`).join('; ')}`);
