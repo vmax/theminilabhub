@@ -2,6 +2,8 @@
 // draws the panel, turns pointer/keyboard input into calls on the board-level API
 // (ml3_key, ml3_pad_hit, ml3_knob, ...) and shows what comes back: screen, LEDs, MIDI.
 
+import { Synth } from './synth.js';
+
 const $ = (s) => document.querySelector(s);
 const el = (cls, parent, style) => {
   const e = document.createElement('div');
@@ -16,6 +18,7 @@ let booted = false;
 let paused = false;
 let speed = 1;
 let stopped = false;
+const synth = new Synth();
 
 // ------------------------------------------------------------------ build the panel
 
@@ -474,6 +477,7 @@ function drawMidi() {
     row.children[2].textContent = msg;
     midiEl.appendChild(row);
     $('#embedMidi').textContent = msg;
+    synth.midi(raw.split(' ').map((h) => parseInt(h, 16)));
   }
   while (midiEl.childElementCount > 400) midiEl.firstChild.remove();
   if (stick) midiEl.scrollTop = midiEl.scrollHeight;
@@ -563,6 +567,7 @@ function syncInputs() {
 
 $('#reset').addEventListener('click', () => {
   if (!booted) return;
+  synth.silence();
   x.ml3_power_cycle();
   stopped = false;
   lastFrames = -1;
@@ -572,9 +577,22 @@ $('#reset').addEventListener('click', () => {
 });
 $('#pause').addEventListener('click', (e) => {
   paused = !paused;
+  if (paused) synth.silence();
   e.target.textContent = paused ? 'Resume' : 'Pause';
   e.target.classList.toggle('on', paused);
 });
+// sound: browsers want a user gesture before any audio
+for (const type of ['pointerdown', 'keydown']) window.addEventListener(type, () => synth.unlock(), { capture: true });
+function setSound(on) {
+  synth.setEnabled(on);
+  for (const b of document.querySelectorAll('.sound')) {
+    b.textContent = on ? 'Sound on' : 'Sound off';
+    b.classList.toggle('on', on);
+  }
+}
+for (const b of document.querySelectorAll('.sound')) b.addEventListener('click', () => setSound(!synth.enabled));
+setSound(true);
+
 $('#speed').addEventListener('change', (e) => { speed = parseFloat(e.target.value); });
 $('#file').addEventListener('change', async (e) => {
   const f = e.target.files[0];
@@ -694,4 +712,4 @@ async function main() {
 main();
 
 // for poking at it from the console and from automated checks
-window.ml3 = { get exports() { return x; }, text, boot };
+window.ml3 = { get exports() { return x; }, text, boot, synth };

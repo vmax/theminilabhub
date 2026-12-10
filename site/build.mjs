@@ -376,7 +376,7 @@ write('catalog.json', JSON.stringify(catalogJson(firmwares), null, 2) + '\n');
 for (const f of fs.readdirSync(path.join(here, 'static'))) fs.copyFileSync(path.join(here, 'static', f), path.join(dist, f));
 
 const www = path.join(root, 'emu/crates/web/www');
-for (const f of ['index.html', 'style.css', 'app.js']) {
+for (const f of ['index.html', 'style.css', 'app.js', 'synth.js']) {
   fs.mkdirSync(path.join(dist, 'emu'), { recursive: true });
   fs.copyFileSync(path.join(www, f), path.join(dist, 'emu', f));
 }
