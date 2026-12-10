@@ -7,10 +7,28 @@ const DRUMS = {
   36: 'kick', 37: 'rim', 38: 'snare', 39: 'clap', 40: 'tomLow', 41: 'tomHigh', 42: 'hat', 43: 'openHat',
 };
 
+/**
+ * Sampled voices come from smplr (MIT, vendored in vendor/smplr.mjs), which downloads its
+ * samples from public sample libraries on first use. Until a voice has loaded, and if it
+ * cannot be loaded at all, the built-in oscillator voice plays instead.
+ */
+export const VOICES = [
+  ['piano', 'Grand piano'], ['epiano', 'Electric piano'], ['saw', 'Saw lead'], ['marimba', 'Marimba'], ['synth', 'Built-in synth'],
+];
+const DRUM_GROUPS = {
+  kick: ['kick'], rim: ['rimshot', 'rim', 'cowbell'], snare: ['snare'], clap: ['clap'], tomLow: ['tom-low', 'tom-lo', 'mid-tom', 'tom'],
+  tomHigh: ['tom-hi', 'tom-high', 'conga-hi', 'tom'], hat: ['hihat-close', 'hihat-closed', 'hh-close', 'hihat'], openHat: ['hihat-open', 'hh-open', 'cymbal'],
+};
+
 export class Synth {
   constructor() {
     this.ctx = null;
     this.enabled = true;
+    this.voice = 'piano';
+    this.sampled = {};           // voice name -> smplr instrument, once loaded
+    this.drumkit = null;
+    this.drumMap = {};
+    this.onstatus = () => {};
     this.voices = new Map();     // channel << 8 | note -> voice
     this.sustain = new Array(16).fill(false);
     this.bend = new Array(16).fill(0);      // cents
@@ -41,6 +59,54 @@ export class Synth {
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     }
     if (this.ctx.state === 'suspended') this.ctx.resume();
+    this.loadVoice(this.voice);
+  }
+
+  async lib() {
+    this.smplr ??= import('./vendor/smplr.mjs');
+    return this.smplr;
+  }
+
+  /** Choose the voice for notes. Sampled voices load in the background. */
+  setVoice(name) {
+    this.silence();
+    this.voice = name;
+    if (this.ctx) this.loadVoice(name);
+  }
+
+  async loadVoice(name) {
+    if (!this.ctx) return;
+    this.loadDrums();
+    if (name === 'synth' || this.sampled[name]) { this.onstatus(''); return; }
+    this.onstatus('loading samples\u2026');
+    try {
+      const L = await this.lib();
+      this.reverb ??= new L.Reverb(this.ctx);
+      const inst = name === 'piano' ? new L.SplendidGrandPiano(this.ctx, { volume: 100 })
+        : new L.Soundfont(this.ctx, { instrument: { epiano: 'electric_piano_1', saw: 'lead_2_sawtooth', marimba: 'marimba' }[name], volume: 100 });
+      inst.output.addEffect('reverb', this.reverb, 0.18);
+      await (inst.load ?? inst.loaded?.());
+      this.sampled[name] = inst;
+      if (this.voice === name) this.onstatus('');
+    } catch (err) {
+      if (this.voice === name) this.onstatus('samples unavailable, using the built-in synth');
+    }
+  }
+
+  async loadDrums() {
+    if (this.drumsLoading) return;
+    this.drumsLoading = true;
+    try {
+      const L = await this.lib();
+      const kit = new L.DrumMachine(this.ctx, { instrument: 'TR-808', volume: 100 });
+      await (kit.load ?? kit.loaded?.());
+      const groups = kit.getGroupNames();
+      for (const [kind, wanted] of Object.entries(DRUM_GROUPS)) {
+        const g = wanted.map((w) => groups.find((n) => n === w) ?? groups.find((n) => n.startsWith(w))).find(Boolean);
+        if (g) this.drumMap[kind] = g;
+      }
+      this.drumkit = kit;
+    } catch { /* built-in drums stay */ }
   }
 
   setEnabled(on) {
@@ -51,6 +117,7 @@ export class Synth {
 
   silence() {
     for (const key of [...this.voices.keys()]) this.release(key, 0.03);
+    for (const inst of Object.values(this.sampled)) inst.stop();
     this.sustain.fill(false);
   }
 
@@ -67,7 +134,7 @@ export class Synth {
       if (v) { if (this.sustain[ch]) v.held = true; else this.release(key, 0.22); }
     } else if (type === 0xE0) {
       this.bend[ch] = ((b[2] << 7 | b[1]) - 8192) / 8192 * 200;      // +-2 semitones
-      for (const [k, v] of this.voices) if (k >> 8 === ch) for (const o of v.osc) o.detune.setTargetAtTime(this.bend[ch] + o.offset, this.ctx.currentTime, 0.01);
+      for (const [k, v] of this.voices) if (k >> 8 === ch && v.osc) for (const o of v.osc) o.detune.setTargetAtTime(this.bend[ch] + o.offset, this.ctx.currentTime, 0.01);
     } else if (type === 0xB0) {
       if (b[1] === 1) this.vibrato.gain.setTargetAtTime(b[2] / 127 * 35, this.ctx.currentTime, 0.03);
       else if (b[1] === 64) {
@@ -81,6 +148,13 @@ export class Synth {
 
   noteOn(key, ch, note, vel) {
     if (this.voices.has(key)) this.release(key, 0.02);
+    const inst = this.sampled[this.voice];
+    if (inst) {
+      // samples are recorded at fixed pitch: pitch bend and vibrato only act on the built-in voice
+      const stop = inst.start({ note, velocity: Math.round(vel * 127) });
+      this.voices.set(key, { stop: typeof stop === 'function' ? stop : () => inst.stop(note), held: false });
+      return;
+    }
     const ctx = this.ctx, t = ctx.currentTime;
     const f = 440 * Math.pow(2, (note - 69) / 12);
     const amp = ctx.createGain();
@@ -119,6 +193,7 @@ export class Synth {
     const v = this.voices.get(key);
     if (!v) return;
     this.voices.delete(key);
+    if (v.stop) { v.stop(); return; }
     const t = this.ctx.currentTime;
     v.amp.gain.cancelScheduledValues(t);
     v.amp.gain.setTargetAtTime(0, t, time / 4);
@@ -127,6 +202,10 @@ export class Synth {
 
   drum(note, vel) {
     const ctx = this.ctx, t = ctx.currentTime, kind = DRUMS[note] ?? 'tomHigh';
+    if (this.drumkit && this.drumMap[kind]) {
+      this.drumkit.start({ note: this.drumMap[kind], velocity: Math.round(40 + 87 * vel) });
+      return;
+    }
     const env = (node, peak, dur) => {
       const g = ctx.createGain();
       g.gain.setValueAtTime(peak * (0.25 + 0.75 * vel), t);

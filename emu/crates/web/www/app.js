@@ -2,7 +2,7 @@
 // draws the panel, turns pointer/keyboard input into calls on the board-level API
 // (ml3_key, ml3_pad_hit, ml3_knob, ...) and shows what comes back: screen, LEDs, MIDI.
 
-import { Synth } from './synth.js';
+import { Synth, VOICES } from './synth.js';
 
 const $ = (s) => document.querySelector(s);
 const el = (cls, parent, style) => {
@@ -29,31 +29,29 @@ const PAD_OPENLAB = ['arpeggiator on/off', 'scale lock on/off', 'all notes off',
 
 const knobs = [];
 for (let i = 0; i < 8; i++) {
-  const cx = 182 + (i % 4) * 24, cy = 9 + Math.floor(i / 4) * 24;
+  const cx = 129 + (i % 4) * 29, cy = 16 + Math.floor(i / 4) * 32;
   const k = el('knob abs', panel, `--x:${cx};--y:${cy}`);
   k.innerHTML = '<span class="cap"><span class="tick"></span></span>';
   k.title = `Knob ${i + 1}: drag or wheel`;
-  el('num abs', panel, `--x:${cx - 2.5};--y:${cy + 16.5};--w:20`).textContent = i + 1;
+  el('num abs', panel, `--x:${cx - 3};--y:${cy + 17};--w:20`).textContent = i + 1;
   knobs.push(k);
 }
 
 const faders = [];
 for (let i = 0; i < 4; i++) {
-  const f = el('fader abs', panel, `--x:${279 + i * 13};--y:8`);
+  const f = el('fader abs', panel, `--x:${243.5 + i * 21};--y:19`);
   f.innerHTML = '<span class="thumb"></span>';
   f.title = `Fader ${i + 1}`;
-  el('num abs', panel, `--x:${279 + i * 13 - 2.5};--y:52;--w:16`).textContent = i + 1;
+  el('num abs', panel, `--x:${243.5 + i * 21 - .5};--y:61;--w:16`).textContent = i + 1;
   faders.push(f);
 }
 
 const pads = [];
 for (let i = 0; i < 8; i++) {
-  const px = 80 + i * 31.3;
-  const p = el('pad abs', panel, `--x:${px};--y:64`);
-  p.innerHTML = '<span class="press"></span>';
+  const px = 71 + i * 32;
+  const p = el('pad abs', panel, `--x:${px};--y:79`);
+  p.innerHTML = `<span class="press"></span><span class="fn">${PAD_LEGEND[i]}</span>`;
   p.title = `Pad ${i + 1}. In OpenLab, Shift + pad ${i + 1}: ${PAD_OPENLAB[i]}`;
-  el('legend abs', panel, `--x:${px};--y:94;--w:27.5`).textContent = `Pad ${i + 1}`;
-  el('legend fn abs', panel, `--x:${px};--y:98.5;--w:27.5`).textContent = PAD_LEGEND[i];
   pads.push(p);
 }
 
@@ -331,6 +329,7 @@ strips.forEach((s, i) => {
   s.addEventListener('pointercancel', end);
 });
 strips[1].style.setProperty('--pos', 0);
+strips[0].style.setProperty('--pos', 0.5);
 
 // ------------------------------------------------------------------ buttons and pedal
 
@@ -592,6 +591,19 @@ function setSound(on) {
 }
 for (const b of document.querySelectorAll('.sound')) b.addEventListener('click', () => setSound(!synth.enabled));
 setSound(true);
+{
+  const sel = $('#voice');
+  for (const [id, name] of VOICES) sel.add(new Option(name, id));
+  let saved = null;
+  try { saved = localStorage.getItem('voice'); } catch { /* private mode */ }
+  sel.value = VOICES.some((v) => v[0] === saved) ? saved : 'piano';
+  synth.voice = sel.value;
+  synth.onstatus = (text) => { $('#voiceStatus').textContent = text; };
+  sel.addEventListener('change', () => {
+    synth.setVoice(sel.value);
+    try { localStorage.setItem('voice', sel.value); } catch { /* private mode */ }
+  });
+}
 
 $('#speed').addEventListener('change', (e) => { speed = parseFloat(e.target.value); });
 $('#file').addEventListener('change', async (e) => {

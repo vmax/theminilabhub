@@ -47,6 +47,8 @@ core's differential test needs `arm-none-eabi-gcc` (`$ARM_GCC_BIN`).
 - **The page must give presses a minimum emulated duration** (`holder()` in `app.js`): a
   click shorter than one frame is otherwise invisible to the firmware's scan.
 - **Finishes** (`.unit[data-skin]` in `www/style.css`, `SKINS` in `app.js`, `?skin=<id>`) are the colour editions the unit was sold in; colours are approximations from press descriptions. Add a finish in both places.
+- **Sound** is the page's, not the unit's: `www/synth.js` plays the firmware's MIDI output with sampled voices from smplr (MIT, vendored unmodified in `www/vendor/`, samples downloaded from public libraries on first use) and falls back to its own oscillator voice.
+- **The flat look** of the drawn panel follows github.com/grvcoelho/arturia as a visual reference only. That repository has no licence, so none of its code is here, and its Arturia and MiniLab wordmarks are deliberately not reproduced.
 - **Site links are relative** so the build works at a domain root and under a sub-path.
 - **Legends on the drawn panel match the hardware's printing** (pad 2 "Pad", pad 3 "Prog"),
   not a firmware's functions; those go in tooltips.

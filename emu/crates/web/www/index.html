@@ -24,19 +24,19 @@
       <div class="cheek right"></div>
       <div class="body">
         <div class="panel" id="panel">
-          <div class="btn abs" data-button="0" style="--x:8;--y:9"><i></i><b>Shift</b></div>
-          <div class="btn abs" data-button="1" style="--x:39;--y:9"><i></i><b>Hold</b></div>
-          <div class="btn abs" data-button="2" style="--x:8;--y:27"><i></i><b>Oct &minus;</b></div>
-          <div class="btn abs" data-button="3" style="--x:39;--y:27"><i></i><b>Oct +</b></div>
+          <div class="btn abs" data-button="0" style="--x:19;--y:16"><i></i><b>Shift</b></div>
+          <div class="btn abs" data-button="1" style="--x:43;--y:16"><i></i><b>Hold</b></div>
+          <div class="btn abs" data-button="2" style="--x:19;--y:33"><i></i><b>Oct&minus;</b></div>
+          <div class="btn abs" data-button="3" style="--x:43;--y:33"><i></i><b>Oct+</b></div>
 
-          <div class="strip abs" data-strip="0" style="--x:13;--y:50"><span class="finger"></span></div>
-          <div class="strip abs" data-strip="1" style="--x:44;--y:50"><span class="finger"></span></div>
-          <div class="legend abs" style="--x:13;--y:45;--w:17">Pitch</div>
-          <div class="legend abs" style="--x:44;--y:45;--w:17">Mod</div>
+          <div class="strip abs" data-strip="0" style="--x:19.5;--y:49" title="Pitch strip"><em class="top">&uarr;</em><em class="mid">&mdash;</em><em class="bot">&darr;</em><span class="finger"></span></div>
+          <div class="strip abs" data-strip="1" style="--x:44.5;--y:49" title="Mod strip"><em class="bot">&#10514;</em><span class="finger"></span></div>
 
-          <div class="glass abs" style="--x:80;--y:9"><canvas id="oled" width="128" height="32"></canvas></div>
-          <div class="wordmark abs" style="--x:80;--y:38">OpenLab</div>
-          <div class="encoder abs" id="encoder" style="--x:153;--y:11" title="Main encoder: drag or wheel to turn, click to push"><span class="cap"><span class="tick"></span></span></div>
+          <div class="block abs" style="--x:67;--y:6"></div>
+          <div class="glass abs" style="--x:70;--y:13"><canvas id="oled" width="128" height="32"></canvas></div>
+          <div class="encoder abs" id="encoder" style="--x:83;--y:42" title="Main encoder: drag or wheel to turn, click to push"><span class="cap"><span class="tick"></span></span></div>
+
+          <div class="wordmark abs" style="--x:21;--y:109.5">OPEN<span>LAB</span></div>
         </div>
         <div class="keys" id="keys"></div>
       </div>
@@ -68,7 +68,9 @@
       <div class="row">
         <button id="reset" type="button" title="Power cycle: RAM is cleared, saved settings stay in flash">Power cycle</button>
         <button id="pause" type="button">Pause</button>
-        <button class="sound" type="button" title="A small built-in synth plays the MIDI the firmware sends">Sound on</button>
+        <button class="sound" type="button" title="The page plays the MIDI the firmware sends">Sound on</button>
+        <label>Voice <select id="voice"></select></label>
+        <span id="voiceStatus" class="hint"></span>
         <label>Speed
           <select id="speed">
             <option value="0.1">0.1&times;</option>
@@ -102,7 +104,7 @@
           <li><b>Faders and touch strips</b>: drag. The pitch strip springs back when you let go, the mod strip holds.</li>
           <li><b>Shift, Hold, Oct&minus;, Oct+</b>: hold the <kbd>Shift</kbd> key for Shift, <kbd>Z</kbd> Hold, <kbd>X</kbd> Oct&minus;, <kbd>C</kbd> Oct+. Right-click latches a button so you can combine it with a pad or a turn using one pointer.</li>
           <li><b>Sustain pedal</b>: <kbd>Space</kbd>.</li>
-          <li><b>Sound</b>: a small built-in synth plays whatever MIDI the firmware sends: keys as a piano-like voice, pads as a drum kit. It is the page's, not the unit's: the real hardware makes no sound.</li>
+          <li><b>Sound</b>: the page plays whatever MIDI the firmware sends. Keys use the chosen voice (sampled piano and others, downloaded on first use), pads a TR-808 kit. Pitch bend and the mod strip are only audible on the built-in synth voice. The sound is the page's, not the unit's: the real hardware makes none.</li>
           <li>Try: Shift + pad 1 (arpeggiator), Shift + pad 2 (scale lock), Shift + Hold (chords), encoder push (next page).</li>
         </ul>
       </details>
