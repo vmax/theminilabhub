@@ -17,7 +17,8 @@ in the browser. Unofficial; not affiliated with Arturia.
 | `site/build.mjs` | Dependency-free Node script that writes the whole site to `dist/` (git-ignored). All page HTML lives in this file. |
 | `site/static/` | `site.css`, `site.js` (starts embedded emulators on click), favicon. |
 | `site/catalog/<id>/` | One firmware: `firmware.json` and `<version>/` with the raw `.bin` and the `.mnl3` package. |
-| `.github/workflows/pages.yml` | Builds wasm + site, publishes `dist/` to GitHub Pages. |
+| `.github/workflows/deploy.yml` | Runs the emulator tests, builds wasm + site, deploys `dist/` to Cloudflare when the `CLOUDFLARE_API_TOKEN` secret is set. |
+| `wrangler.jsonc` | Cloudflare config: `dist/` as static assets on theminilabhub.com. Manual deploy: `npx wrangler deploy`. |
 
 ## Commands
 

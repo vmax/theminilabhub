@@ -11,7 +11,8 @@ browser emulator, install it, go back to stock.
 | `emu/` | The emulator: Rust workspace (ARMv6-M core, STM32G0B1 chip, MiniLab 3 board, CLI, wasm page). See [`emu/README.md`](emu/README.md). |
 | `site/` | The hub: `build.mjs` (dependency-free Node script), `static/`, and the firmware catalog. |
 | `site/catalog/<id>/` | One firmware: `firmware.json` plus the files of each version. |
-| `.github/workflows/pages.yml` | Builds wasm + site and publishes `dist/` to GitHub Pages. |
+| `.github/workflows/deploy.yml` | Tests, builds wasm + site, and deploys `dist/` to Cloudflare (needs the `CLOUDFLARE_API_TOKEN` secret). |
+| `wrangler.jsonc` | Cloudflare config; manual deploy is `npx wrangler deploy` after building. |
 
 ```sh
 node site/build.mjs --wasm                      # builds emulator and site into dist/
