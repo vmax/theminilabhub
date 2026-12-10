@@ -1,0 +1,9 @@
+[package]
+name = "minilab3"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+armv6m = { path = "../armv6m" }
+stm32g0 = { path = "../stm32g0" }

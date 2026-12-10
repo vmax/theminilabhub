@@ -1,0 +1,11 @@
+[package]
+name = "ml3-web"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+minilab3 = { path = "../minilab3" }

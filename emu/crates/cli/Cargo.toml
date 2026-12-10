@@ -1,0 +1,8 @@
+[package]
+name = "ml3"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+minilab3 = { path = "../minilab3" }

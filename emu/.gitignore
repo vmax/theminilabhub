@@ -1,0 +1,5 @@
+target/
+crates/web/www/pkg/
+crates/web/www/firmware/
+*.bin
+*.elf

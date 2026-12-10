@@ -1,0 +1,22 @@
+[workspace]
+resolver = "2"
+members = ["crates/armv6m", "crates/stm32g0", "crates/minilab3", "crates/cli", "crates/web"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+
+# The emulator interprets ~40 million instructions per emulated second; unoptimised test
+# builds would take minutes per test.
+[profile.test]
+opt-level = 3
+
+[profile.dev]
+opt-level = 2
