@@ -46,6 +46,7 @@ core's differential test needs `arm-none-eabi-gcc` (`$ARM_GCC_BIN`).
 - **`armv6m`, `stm32g0`, `minilab3` have no wasm or UI dependency.** Keep it that way.
 - **The page must give presses a minimum emulated duration** (`holder()` in `app.js`): a
   click shorter than one frame is otherwise invisible to the firmware's scan.
+- **Finishes** (`.unit[data-skin]` in `www/style.css`, `SKINS` in `app.js`, `?skin=<id>`) are the colour editions the unit was sold in; colours are approximations from press descriptions. Add a finish in both places.
 - **Site links are relative** so the build works at a domain root and under a sub-path.
 - **Legends on the drawn panel match the hardware's printing** (pad 2 "Pad", pad 3 "Prog"),
   not a firmware's functions; those go in tooltips.

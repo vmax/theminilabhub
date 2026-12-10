@@ -606,6 +606,37 @@ window.addEventListener('drop', async (e) => {
   if (f) boot(new Uint8Array(await f.arrayBuffer()), f.name);
 });
 
+// ------------------------------------------------------------------ finish
+// The colour editions the unit has been sold in (approximate colours). ?skin=<id> picks one.
+
+const SKINS = [
+  ['white', 'White', '#f1efea'], ['black', 'Black', '#26282c'], ['alpine', 'Alpine White', '#ffffff'],
+  ['mint', 'Mint', '#a8d9c6'], ['orange', 'Orange', '#f26b1d'], ['champagne', 'Champagne', '#dccaa8'],
+  ['rose', 'Rose Quartz', '#f1cbd4'], ['aqua', 'Aquamarine', '#bfdded'],
+];
+function setSkin(id, remember) {
+  const skin = SKINS.find((s) => s[0] === id) ?? SKINS[0];
+  $('#unit').dataset.skin = skin[0];
+  $('#skinName').textContent = skin[1];
+  for (const b of $('#skins').querySelectorAll('button')) b.classList.toggle('on', b.dataset.skin === skin[0]);
+  if (remember) { try { localStorage.setItem('skin', skin[0]); } catch { /* private mode */ } }
+}
+for (const [id, name, colour] of SKINS) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.dataset.skin = id;
+  b.title = name;
+  b.setAttribute('aria-label', name);
+  b.style.setProperty('--c', colour);
+  b.addEventListener('click', () => setSkin(id, true));
+  $('#skins').appendChild(b);
+}
+{
+  let saved = null;
+  try { saved = localStorage.getItem('skin'); } catch { /* private mode */ }
+  setSkin(new URLSearchParams(location.search).get('skin') ?? saved ?? 'white', false);
+}
+
 // ------------------------------------------------------------------ which firmware
 //
 //   ?fw=<id>[&v=<version>]   an entry of the hub's catalog (../catalog.json)
