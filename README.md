@@ -3,6 +3,8 @@
 Community firmwares for the MiniLab 3 (hardware revision A) side by side: try one in a
 browser emulator, install it, go back to stock.
 
+Live at <https://theminilabhub.com>. Questions: <hello@theminilabhub.com>.
+
 > Unofficial project, not affiliated with Arturia. No Arturia firmware, code or artwork is
 > in this repository.
 

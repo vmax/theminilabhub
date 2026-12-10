@@ -19,6 +19,7 @@ const root = path.resolve(here, '..');
 const dist = path.join(root, 'dist');
 const REPO = 'https://github.com/vmax/theminilabhub';
 const SITE = 'The MiniLab Hub';
+const CONTACT = 'hello@theminilabhub.com';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const sha256 = (file) => createHash('sha256').update(fs.readFileSync(file)).digest('hex');
@@ -120,6 +121,7 @@ ${body(r)}
     &ldquo;MiniLab&rdquo; is used only to name the hardware these firmwares run on. No Arturia firmware, code or artwork is hosted here.</p>
     <p>Installing third-party firmware is at your own risk. Every firmware listed leaves the unit's resident bootloader alone, so the stock firmware can be put back.</p>
     <p>Site and emulator: GPL-3.0-or-later, <a href="${REPO}">source</a>. Each firmware keeps its author's licence.</p>
+    <p>Questions, or something that does not work: <a href="mailto:${CONTACT}">${CONTACT}</a>. Emulator bugs can also go to the <a href="${REPO}/issues">issue tracker</a>.</p>
   </footer>
 </div>
 <script src="${r}site.js" defer></script>
@@ -307,6 +309,7 @@ python tools/usb_reset.py                             # start the new firmware (
     <li><b>Last resort:</b> an SWD programmer on the microcontroller inside the unit.</li>
   </ul>
   <p class="dim">You can watch the button rescue work without risking anything: in the <a href="${r}emu/">emulator</a>, latch Oct&minus; and Oct+ (right-click) and press <i>Power cycle</i>.</p>
+  <p>If an install went wrong and none of this helps, write to <a href="mailto:${CONTACT}">${CONTACT}</a> and say what the unit does when you plug it in.</p>
 `,
   });
 }
