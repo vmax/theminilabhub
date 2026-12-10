@@ -1,0 +1,14 @@
+// Cloudflare Workers static assets: serves dist/ (built by `node site/build.mjs --wasm`)
+// at theminilabhub.com. Deploy with `npx wrangler deploy`.
+{
+  "name": "theminilabhub",
+  "compatibility_date": "2026-12-08",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  },
+  "routes": [
+    { "pattern": "theminilabhub.com", "custom_domain": true },
+    { "pattern": "www.theminilabhub.com", "custom_domain": true }
+  ]
+}
